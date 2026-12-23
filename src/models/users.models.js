@@ -1,5 +1,4 @@
 import mongoose, { Mongoose } from "mongoose";
-import { Video } from "./videos.models";
 import bcrypt from "bcrypt"
 import jwt from "jsonwebtoken"
 
@@ -48,7 +47,7 @@ const usersSchema=new mongoose.Schema({
 
 usersSchema.pre("save",async function(next){
    if(!this.isModified("password")) return next()
-    this.password=bcrypt.hash(this.password,10)
+    this.password=await bcrypt.hash(this.password,10)
 next()
 })
 

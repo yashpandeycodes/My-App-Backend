@@ -1,5 +1,4 @@
 import mongoose from "mongoose";
-import { Users } from "./users.models";
 import mongooseAggregatePaginate from "mongoose-aggregate-paginate-v2";
 
 const videoSchema=new mongoose.Schema({
@@ -9,7 +8,7 @@ const videoSchema=new mongoose.Schema({
     },
     title:{
         type: String,
-        required: [true,`Please enter the title`],
+        required: [true,"Please enter the title"],
     },
     videoFile:{
         type:String,
@@ -29,7 +28,7 @@ const videoSchema=new mongoose.Schema({
     },
     description:{
           type: String,
-        required: [true,`Please enter the description`],
+        required: [true,"Please enter the description"],
     },
     duration:{
         type:Number,
