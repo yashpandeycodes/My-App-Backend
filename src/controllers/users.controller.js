@@ -24,13 +24,13 @@ const registerUsers=asyncHandler(async(req,res,next)=>{
 
     //finding if user already exist or not
  
-    const existingUsername=await Users.find({
+    const existingUsername=await Users.findOne({
         username:username
     })
     if(existingUsername)
         throw new ApiError(409,"Username already exist")
 
-     const existingEmail=Users.find({
+     const existingEmail=await Users.findOne({
         email
     })
     if(existingEmail)
