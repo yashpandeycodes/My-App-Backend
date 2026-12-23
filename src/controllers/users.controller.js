@@ -4,7 +4,20 @@ import { Users } from "../models/users.models.js";
 import { uploadOnCloudinary } from "../utils/cloudinary.js";
 import { ApiResponse } from "../utils/ApiResponse.js";
 
-const registerUsers=asyncHandler(async(req,res,next)=>{
+const generateAccessAndRefreshToken=async (userId)=>{
+    try{
+       const user=await Users.findById(userId)
+       const accessToken=await user.generateAccessToken()
+       const refreshToken=await user.generateRefreshToken()
+       user.refreshToken=refreshToken
+       await user.save({ validateBeforeSave:false })
+       return {accessToken,refreshToken}
+    }catch(err){
+        throw new ApiError(401,"Some problem in generating refresh and access tokens")
+    }
+}
+
+const registerUsers=asyncHandler(async(req,res)=>{
 
     //extracting the datas
 
@@ -44,7 +57,7 @@ const registerUsers=asyncHandler(async(req,res,next)=>{
 
       let coverImageLoaclPath;
       if(req.files && Array.isArray(req.files.coverImage) && req.files.coverImage.length>0)
-        coverImageLoaclPath=req.files.avatar[0].path;
+        coverImageLoaclPath=req.files.avatar[0].path; 
 
    if(!avatarLocalPath)
     throw new ApiError(400," Avatar required ")
@@ -84,4 +97,70 @@ const registerUsers=asyncHandler(async(req,res,next)=>{
      
 })
 
-export {registerUsers}
+const loginUsers=asyncHandler(async(req,res)=>{
+    
+    const {username,email,password}=req.body
+
+    if(!username && !email)
+        return new ApiError(400,"Enter either the username or the email")
+    if(!password)
+        return new ApiError(400,"Please enter the password")
+
+    const user=await Users.findOne({
+         $or : [{
+          email
+        },{
+            username
+        }]}
+    )
+    if(!user)
+        return new ApiError(404 ,"Invalid credentials")
+
+    const isPasswordValid=await user.isPasswordCorrect(password)
+
+    if(!isPasswordValid)
+        return new ApiError(401,"Password incorrect")
+
+    const {accessToken,refreshToken}= await generateAccessAndRefreshToken(user._id)
+
+    const loggedInUser=await Users.findById(user._id).select(" -password -refreshToken ")
+
+    const options={
+        httpOnly:true,
+        secure:true
+    }
+
+    return res.status(200).cookie("accessToken",accessToken,options).cookie("refreshToken",refreshToken,options).json(
+        new ApiResponse(201,"User loggedIn successfully",{
+            user:loggedInUser,
+            refreshToken,accessToken
+        })
+    )
+     
+
+     
+})
+
+const logoutUsers=asyncHandler(async(req,res)=>{
+     await Users.findByIdAndUpdate(req.user._id,{
+        $set:{
+            refreshToken:undefined
+        }
+     },{
+        new:true
+     })
+
+     const options={
+        httpOnly:true,
+        secure:true
+     }
+
+     return res.status(200).clearCookie("acceptToken",options).clearCookie("refreshToken",options)
+     .json(
+        new ApiResponse(200,"LogOut Successful",[])
+     )
+
+
+})
+
+export {registerUsers,loginUsers,logoutUsers} 
